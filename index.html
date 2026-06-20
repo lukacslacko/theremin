@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Theremin — play the air</title>
+  <meta name="description" content="A webcam virtual theremin. Move your hands in the air to play — pitch with one hand, volume with the other. Runs entirely in your browser." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <h1>Virtual&nbsp;Theremin</h1>
+      <p class="tagline">play the air &mdash; no contact, just gesture</p>
+    </header>
+
+    <div id="stage" class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+
+      <div id="readout" class="readout" hidden>
+        <div class="readout-cell">
+          <span class="readout-label">pitch</span>
+          <span id="freq" class="readout-value">&mdash;</span>
+        </div>
+        <div class="readout-cell">
+          <span class="readout-label">note</span>
+          <span id="note" class="readout-value">&mdash;</span>
+        </div>
+        <div class="readout-cell">
+          <span class="readout-label">volume</span>
+          <span id="vol" class="readout-value">&mdash;</span>
+        </div>
+      </div>
+
+      <div id="overlayMsg" class="overlay-msg">
+        <button id="startBtn" class="start-btn">Start the theremin</button>
+        <p class="hint">Grant camera access, then raise your hands.</p>
+      </div>
+
+      <div id="errorMsg" class="overlay-msg error" hidden></div>
+    </div>
+
+    <section class="howto">
+      <h2>How to play</h2>
+      <ul>
+        <li><strong>Right hand &rarr; pitch.</strong> Move it toward the glowing vertical antenna on the right. Closer = higher.</li>
+        <li><strong>Left hand &rarr; volume.</strong> Raise it above the horizontal loop on the left to swell louder; lower it to fade.</li>
+        <li>Lift both hands out of frame for silence. Everything runs locally in your browser &mdash; no video leaves your device.</li>
+      </ul>
+      <div class="controls">
+        <label class="ctl">
+          <input type="checkbox" id="vibratoToggle" checked /> vibrato
+        </label>
+        <label class="ctl">
+          waveform
+          <select id="waveSelect">
+            <option value="sine" selected>sine</option>
+            <option value="triangle">triangle</option>
+            <option value="sawtooth">sawtooth</option>
+            <option value="square">square</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Built with the Web Audio API + MediaPipe Hands. Runs entirely client-side.</span>
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
