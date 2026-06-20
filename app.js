@@ -8,6 +8,18 @@ import {
   FilesetResolver,
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
+// ---- Debug logging -------------------------------------------------------
+// Lightweight tracing so issues can be diagnosed from the browser console.
+const log = (...a) => console.log("[theremin]", ...a);
+log(
+  "module loaded |",
+  "location:", location.href,
+  "| protocol:", location.protocol,
+  "| secureContext:", window.isSecureContext,
+  "| mediaDevices+getUserMedia:",
+  !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+);
+
 // ---- Tunable constants ---------------------------------------------------
 const PITCH_ANTENNA_X = 0.86; // fraction of width, right side
 const VOLUME_LOOP_Y = 0.82; // fraction of height, lower-left
@@ -32,6 +44,14 @@ const noteEl = document.getElementById("note");
 const volEl = document.getElementById("vol");
 const vibratoToggle = document.getElementById("vibratoToggle");
 const waveSelect = document.getElementById("waveSelect");
+
+log(
+  "DOM refs resolved |",
+  "startBtn:", !!startBtn,
+  "| startBtn.disabled:", startBtn && startBtn.disabled,
+  "| video:", !!video,
+  "| overlay:", !!overlay
+);
 
 // ---- Audio graph ---------------------------------------------------------
 let audioCtx = null;
@@ -275,25 +295,58 @@ function updateReadout(freq, vol) {
 function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = msg;
-  overlayMsg.hidden = true;
+  // Keep the start button visible and usable so a failed start can be retried.
+  startBtn.disabled = false;
+  startBtn.textContent = "Start the theremin";
 }
 
 async function start() {
+  log("start() invoked");
+  errorBox.hidden = true;
   startBtn.disabled = true;
   startBtn.textContent = "Warming up…";
+
+  // getUserMedia only exists in a secure context: https, or http://localhost.
+  // On any other origin (a LAN IP, 0.0.0.0, file://) the browser exposes no
+  // camera API and never prompts — surface that plainly instead of hanging.
+  log(
+    "secure-context check |",
+    "secureContext:", window.isSecureContext,
+    "| mediaDevices:", !!navigator.mediaDevices,
+    "| getUserMedia:", !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  );
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    log("BLOCKED: insecure origin / no camera API — showing message, re-enabling button");
+    showError(
+      "The camera can't be reached from this address.<br />" +
+        "It only works over <strong>https</strong> or <strong>http://localhost</strong> — " +
+        "not a 0.0.0.0 / 192.168.x.x address or a <code>file://</code> path.<br /><br />" +
+        "Running a local server? Open the page as <strong>http://localhost:PORT/</strong>."
+    );
+    return;
+  }
+
   try {
+    log("requesting camera (getUserMedia)…");
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
       audio: false,
     });
+    log("camera stream acquired");
     video.srcObject = stream;
     await video.play();
+    log("video playing");
     resizeCanvas();
 
-    if (!handLandmarker) await initLandmarker();
+    if (!handLandmarker) {
+      log("loading hand-tracking model from CDN…");
+      await initLandmarker();
+      log("hand-tracking model ready");
+    }
 
     buildAudio();
     if (audioCtx.state === "suspended") await audioCtx.resume();
+    log("audio ready — running");
 
     overlayMsg.hidden = true;
     readout.hidden = false;
@@ -301,6 +354,7 @@ async function start() {
     lastVideoTime = -1;
     requestAnimationFrame(loop);
   } catch (err) {
+    log("ERROR during start:", err && err.name, err && err.message);
     console.error(err);
     let msg = "Could not start: " + (err && err.message ? err.message : err);
     if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
@@ -316,4 +370,6 @@ window.addEventListener("resize", () => {
   if (running) resizeCanvas();
 });
 
+startBtn.addEventListener("click", () => log("Start button clicked"));
 startBtn.addEventListener("click", start);
+log("click handler attached — ready. Click “Start the theremin”.");

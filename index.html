@@ -35,10 +35,9 @@
 
       <div id="overlayMsg" class="overlay-msg">
         <button id="startBtn" class="start-btn">Start the theremin</button>
-        <p class="hint">Grant camera access, then raise your hands.</p>
+        <p class="hint">Click Start, then allow the camera when your browser asks.</p>
+        <p id="errorMsg" class="error-text" hidden></p>
       </div>
-
-      <div id="errorMsg" class="overlay-msg error" hidden></div>
     </div>
 
     <section class="howto">
@@ -69,6 +68,11 @@
     </footer>
   </main>
 
+  <script>
+    // Runs before the module. If you see this line but NOT "[theremin] module
+    // loaded", the MediaPipe import from the CDN failed (check for a red error).
+    console.log("[theremin] HTML parsed (pre-module)");
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
